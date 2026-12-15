@@ -1,70 +1,59 @@
-# Getting Started with Create React App
+# Expense Tracker
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A small app for recording income and expenses, then filtering and summarizing them. This is a personal/academic project, not a production deployment.
 
-## Available Scripts
+## Stack
 
-In the project directory, you can run:
+- React 18 and Create React App (`react-scripts` 5)
+- Redux Toolkit
+- React Router 6
+- Mantine 5
+- Cloud Firestore through the Firebase modular JS SDK (v9)
+- Moment
 
-### `npm start`
+## Features
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- Register and log in with an email and password
+- Add, edit, and delete transactions
+- Filter by type and by the last 7, 30, or 365 days
+- Switch between a transaction table and a basic analytics view (counts and totals by type and category)
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Authentication
 
-### `npm test`
+Sign-in is not Firebase Authentication. Register and login read and write a `users` collection in Firestore:
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+- The password is encrypted with AES (`crypto-js`) and the hardcoded key `expensetracker`, then stored on the user document.
+- Login loads that document, decrypts the password, and compares it with the form value.
+- On success the app stores `{ name, email, id }` in `localStorage`. Transactions are stored at `users/{id}/transactions`, where `id` is the Firestore document id.
 
-### `npm run build`
+The key is in the client source, so anyone who can read the code or the user documents can recover the password. `crypto-js` is also unmaintained. Do not register with a password you use anywhere else.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+A migration to Firebase Authentication (email/password) is in progress. It will key each user's transactions by the auth uid, stop writing passwords to Firestore, and add security rules so a user can only read and write their own data. That work needs Firebase console changes before it can be used, and accounts created by the current AES scheme will not carry over.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Local setup
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Node.js 22 and npm. From the repo root:
 
-### `npm run eject`
+```bash
+npm ci
+npm start
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+Open http://localhost:3000.
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+The Firebase web config is committed in `src/firebaseConfig.js` (project `expensetracker-979ae`). There is no `.env` file. Web API keys are public by design; they do not protect the data. This repo does not include Firestore security rules, so what the client can read and write depends on the rules already deployed for that project. Building and running the app does not require any Firebase console changes.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```bash
+npm run build
+npm test
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+`npm run build` completes. GitHub Actions runs `npm ci` and `npm run build` on pull requests.
 
-## Learn More
+`npm test` fails. `src/App.test.js` is still the Create React App placeholder: it renders `App` without a Redux `Provider` and looks for a "learn react" link this app does not have.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Known limitations
 
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- Password storage is the reversible AES scheme above, not Firebase Auth. There is no logout, password reset, or email verification.
+- "Custom Range" appears in the frequency filter, but the query never applies a custom from/to date.
+- Routes are registered as `/Login` and `/Register`. The links and the signed-out redirect use `/login` and `/register`. React Router treats those as different paths.
