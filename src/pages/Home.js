@@ -85,6 +85,8 @@ function Home() {
 
   useEffect(() => {
     getData();
+    // refetch when filters change; getData closes over the latest filters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters]);
 
   return (
@@ -151,6 +153,7 @@ function Home() {
             setShowForm={setShowForm}
             showForm={showForm}
             transactionData={selectedTransaction}
+            getData={getData}
           />
         </Modal>
       </Box>

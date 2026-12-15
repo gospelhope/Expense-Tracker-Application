@@ -1,4 +1,4 @@
-import React, { useEffect, getData } from 'react'
+import React, { useEffect } from 'react'
 import { useForm } from '@mantine/form'
 import { Button, Select, Stack, TextInput, Group } from '@mantine/core'
 import { addDoc, collection, doc, setDoc } from 'firebase/firestore'
@@ -10,7 +10,7 @@ import moment from "moment";
 
 
 
-function TransactionForm({ formMode, setFormMode, setShowForm, transactionData }) {
+function TransactionForm({ formMode, setFormMode, setShowForm, transactionData, getData }) {
   const dispatch = useDispatch();
   const user = JSON.parse(localStorage.getItem("user"));
   const transactionForm = useForm({
@@ -63,6 +63,8 @@ function TransactionForm({ formMode, setFormMode, setShowForm, transactionData }
       transactionForm.setFieldValue("date",
         moment(transactionData.date, "YYY-MM-DD").format("YYYY-MM-DD"));
     }
+    // form helpers are not stable; rerun only when the edited transaction changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [transactionData]);
 
   return   <div>
