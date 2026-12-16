@@ -9,16 +9,32 @@ import {
     Title,
     Anchor
 } from "@mantine/core";
-import { addDoc, collection, getDocs, query, where } from "firebase/firestore"
-import { fireDb } from '../firebaseConfig';
-import cryptojs from "crypto-js";
+import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { auth } from '../firebaseConfig';
 import { showNotification } from '@mantine/notifications';
+import { useNavigate } from 'react-router-dom';
 import { useDispatch } from "react-redux";
 import { HideLoading, ShowLoading } from '../redux/alertsSlice';
+
+function authErrorTitle(error) {
+    switch (error?.code) {
+        case "auth/email-already-in-use":
+            return "user already exist";
+        case "auth/invalid-email":
+            return "invalid email";
+        case "auth/weak-password":
+            return "password should be at least 6 characters";
+        case "auth/operation-not-allowed":
+            return "email/password sign-in is not enabled";
+        default:
+            return "something went wrong";
+    }
+}
 
 
 function Register() {
     const dispatch = useDispatch();
+    const navigate = useNavigate();
     const registerForm = useForm({
         initialValues: {
             name: '',
@@ -30,53 +46,28 @@ function Register() {
     const onSubmit = async (event) => {
         event.preventDefault();
         try {
-            // checking if user already exist based on email 
             dispatch(ShowLoading())
-            const qry = query(collection(fireDb, "users"),
-                where("email", "==", registerForm.values.email))
-            const existingUsers = await getDocs(qry);
-
-            if (existingUsers.size > 0) {
-                console.log(existingUsers);
-                showNotification({
-                    title: "user already exist",
-                    color: "red",
-                })
-                return;
-            } else {
-                // encrypt password
-                const encryptedPassword = cryptojs.AES.encrypt(
-                    registerForm.values.password,
-                    "expensetracker"
-                ).toString();
-
-                const response = await addDoc(collection(fireDb, "users"),
-                    {
-                        ...registerForm.values,
-                        password: encryptedPassword,
-                    }
-                );
-                if (response.id) {
-                    showNotification({
-                        title: "user created successfully",
-                        color: "green",
-                    })
-                } else {
-                    showNotification({
-                        title: "something went wrong",
-                        color: "red",
-                    })
-                }
-            }
-            dispatch(HideLoading())
-        } catch (error) {
-            dispatch(HideLoading())
+            const credential = await createUserWithEmailAndPassword(
+                auth,
+                registerForm.values.email,
+                registerForm.values.password
+            );
+            await updateProfile(credential.user, {
+                displayName: registerForm.values.name,
+            });
             showNotification({
-                title: "something went wrong",
+                title: "user created successfully",
+                color: "green",
+            })
+            navigate("/");
+        } catch (error) {
+            showNotification({
+                title: authErrorTitle(error),
                 color: "red",
             })
+        } finally {
+            dispatch(HideLoading())
         }
-
     }
     return (
         <div className='flex h-screen justify-center items-center'>

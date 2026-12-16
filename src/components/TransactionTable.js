@@ -4,17 +4,20 @@ import { deleteDoc, doc } from 'firebase/firestore';
 import moment from 'moment';
 import React from 'react'
 import { useDispatch } from 'react-redux';
-import { fireDb } from '../firebaseConfig';
+import { auth, fireDb } from '../firebaseConfig';
 import { HideLoading, ShowLoading } from '../redux/alertsSlice';
 
 
 function TransactionTable({ transactions, setSelectedTransaction, setFormMode, setShowForm, getData }) {
     const dispatch = useDispatch();
-    const user = JSON.parse(localStorage.getItem("user"));
     const deleteTransaction = async (id) => {
         try {
             dispatch(ShowLoading());
-            await deleteDoc(doc(fireDb, `users/${user.id}/transactions`, id));
+            const userId = auth.currentUser?.uid;
+            if (!userId) {
+                throw new Error("Not signed in");
+            }
+            await deleteDoc(doc(fireDb, `users/${userId}/transactions`, id));
             dispatch(HideLoading());
             showNotification({
                 title: "Transaction Deleted",

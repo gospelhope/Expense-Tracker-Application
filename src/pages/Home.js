@@ -3,7 +3,7 @@ import { Box, Button, Card, Divider, Group, Modal } from '@mantine/core'
 import Header from '../components/Header'
 import TransactionForm from '../components/TransactionForm';
 import { useState } from 'react';
-import { fireDb } from '../firebaseConfig';
+import { auth, fireDb } from '../firebaseConfig';
 import { useDispatch } from 'react-redux';
 import { showNotification } from '@mantine/notifications';
 import { HideLoading, ShowLoading } from '../redux/alertsSlice';
@@ -20,7 +20,6 @@ function Home() {
     fromDate: "",
     toDate: "",
   });
-  const user = JSON.parse(localStorage.getItem("user"));
   const dispatch = useDispatch();
   const [transactions, setTransactions] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -55,12 +54,16 @@ function Home() {
     return tempConditions;
   }
   const getData = async () => {
+    const userId = auth.currentUser?.uid;
+    if (!userId) {
+      return;
+    }
     try {
 
       const whereConditions = getwhereConditions();
       dispatch(ShowLoading());
       const qry = query
-        (collection(fireDb, `users/${user.id}/transactions`),
+        (collection(fireDb, `users/${userId}/transactions`),
           orderBy("date", "desc"),
           ...whereConditions
         );

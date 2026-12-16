@@ -9,13 +9,28 @@ import {
   Title,
   Anchor
 } from "@mantine/core";
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { fireDb } from '../firebaseConfig';
-import cryptojs from "crypto-js";
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { auth } from '../firebaseConfig';
 import { showNotification } from '@mantine/notifications';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { HideLoading, ShowLoading } from '../redux/alertsSlice';
+
+function authErrorTitle(error) {
+  switch (error?.code) {
+    case "auth/invalid-credential":
+    case "auth/invalid-login-credentials":
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+      return "invalid credentials";
+    case "auth/invalid-email":
+      return "invalid email";
+    case "auth/operation-not-allowed":
+      return "email/password sign-in is not enabled";
+    default:
+      return "something went wrong";
+  }
+}
 
 
 function Login() {
@@ -23,7 +38,6 @@ function Login() {
   const navigate = useNavigate();
   const loginForm = useForm({
     initialValues: {
-      name: '',
       email: '',
       password: '',
     },
@@ -32,53 +46,23 @@ function Login() {
     event.preventDefault();
     try {
       dispatch(ShowLoading())
-      const qry = query(
-        collection(fireDb, "users"),
-        where("email", "==", loginForm.values.email),
+      await signInWithEmailAndPassword(
+        auth,
+        loginForm.values.email,
+        loginForm.values.password
       );
-      const existingUsers = await getDocs(qry);
-      if (existingUsers.size > 0) {
-
-        // decrypt password
-        const decryptedPassword = cryptojs.AES.decrypt(
-          existingUsers.docs[0].data().password,
-          "expensetracker"
-        ).toString(cryptojs.enc.Utf8);
-        
-        if (decryptedPassword === loginForm.values.password) {
-          showNotification({
-            title: "login successfull",
-            color: "green",
-          })
-          const dataToPutInLocalStorage = {
-            name: existingUsers.docs[0].data().name,
-            email: existingUsers.docs[0].data().email,
-            id: existingUsers.docs[0].id,
-          };
-          localStorage.setItem("user", JSON.stringify(dataToPutInLocalStorage));
-          navigate("/");
-
-        } else {
-          showNotification({
-            title: "invalid credentials",
-            color: "red",
-          })
-
-        }
-      } else {
-        showNotification({
-          title: "user doesnt exist",
-          color: "red",
-        })
-      }
-      dispatch(HideLoading())
-    } catch (error) {
-      dispatch(HideLoading())
       showNotification({
-        title: "something went wrong",
+        title: "login successfull",
+        color: "green",
+      })
+      navigate("/");
+    } catch (error) {
+      showNotification({
+        title: authErrorTitle(error),
         color: "red",
       })
-
+    } finally {
+      dispatch(HideLoading())
     }
   };
 
