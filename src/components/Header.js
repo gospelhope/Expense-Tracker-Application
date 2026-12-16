@@ -1,8 +1,9 @@
 import { Card, Text } from '@mantine/core';
 import React from 'react';
+import { auth } from '../firebaseConfig';
 
 function Header() {
-    const user = JSON.parse(localStorage.getItem("user"));
+    const name = auth.currentUser?.displayName || auth.currentUser?.email;
     return (
         <div>
             <Card
@@ -20,7 +21,7 @@ function Header() {
                         EXPENSE TRACKER
                     </Text>
                     <Text>
-                        {user?.name}
+                        {name}
                     </Text>
                 </div>
             </Card>

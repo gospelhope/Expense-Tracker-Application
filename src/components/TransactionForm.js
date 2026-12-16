@@ -2,7 +2,7 @@ import React, { useEffect } from 'react'
 import { useForm } from '@mantine/form'
 import { Button, Select, Stack, TextInput, Group } from '@mantine/core'
 import { addDoc, collection, doc, setDoc } from 'firebase/firestore'
-import { fireDb } from '../firebaseConfig';
+import { auth, fireDb } from '../firebaseConfig';
 import { useDispatch } from 'react-redux';
 import { showNotification } from '@mantine/notifications';
 import { HideLoading, ShowLoading } from '../redux/alertsSlice';
@@ -12,7 +12,6 @@ import moment from "moment";
 
 function TransactionForm({ formMode, setFormMode, setShowForm, transactionData, getData }) {
   const dispatch = useDispatch();
-  const user = JSON.parse(localStorage.getItem("user"));
   const transactionForm = useForm({
     initialValues: {
       name: "",
@@ -29,14 +28,18 @@ function TransactionForm({ formMode, setFormMode, setShowForm, transactionData, 
 
     try {
       dispatch(ShowLoading())
+      const userId = auth.currentUser?.uid;
+      if (!userId) {
+        throw new Error("Not signed in");
+      }
       if (formMode === "add") {
         await addDoc(
-          collection(fireDb,`users/${user.id}/transactions`),
+          collection(fireDb,`users/${userId}/transactions`),
           transactionForm.values
         );
       } else {
         await setDoc(
-          doc(fireDb,`users/${user.id}/transactions`, transactionData.id),
+          doc(fireDb,`users/${userId}/transactions`, transactionData.id),
           transactionForm.values
         );
       }
